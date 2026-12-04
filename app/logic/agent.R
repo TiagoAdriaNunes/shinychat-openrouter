@@ -19,7 +19,7 @@ box::use(
   . / definitions[definitions_markdown],
   . / dictionary[group_names, wdi_source],
   . / grounding[ground_agent, require_lookup, show_charts],
-  . / tools[check_measure_calls, describe_tools, measure_names, measure_tools],
+  . / tools[check_measure_calls, describe_tools, measure_names, measure_tools, remove_documents],
 )
 
 # Layer files from config.yml, resolved from the project root so they work from any working directory
@@ -86,6 +86,7 @@ new_agent <- function(model, label, source, context = context_files) {
       network = "none"
     )
   })
+  remove_documents(agent)
   describe_tools(agent)
   measure_tools(agent, layer)
   check_measure_calls(agent)
