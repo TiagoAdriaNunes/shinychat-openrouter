@@ -29,8 +29,9 @@ dictionary_file <- function(panel) {
     if (is_imf(i)) {
       source <- glue("IMF indicator {i$code}; countries only, empty in `aggregates`.")
     }
-    list(name = i$name, description = glue("{i$description}. {source}"))
+    list(name = i$name, type = "number", description = glue("{i$description}. {source}"))
   })
+  year <- list(name = "year", type = "number", description = "Calendar year.")
   dictionary <- list(
     name = "Economic indicators",
     description = glue(
@@ -48,11 +49,15 @@ dictionary_file <- function(panel) {
         details = "Only individual economies; never sum them to get regional or world totals, use `aggregates`.",
         columns = c(
           list(
-            list(name = "country", description = "Economy name, World Bank spelling."),
-            list(name = "iso3c", description = "ISO 3166-1 alpha-3 code."),
-            list(name = "region", description = "World Bank geographic region."),
-            list(name = "income", description = "World Bank income group (e.g. 'High income', 'Low income')."),
-            list(name = "year", description = "Calendar year.")
+            list(name = "country", type = "string", description = "Economy name, World Bank spelling."),
+            list(name = "iso3c", type = "string", description = "ISO 3166-1 alpha-3 code."),
+            list(name = "region", type = "string", description = "World Bank geographic region."),
+            list(
+              name = "income",
+              type = "string",
+              description = "World Bank income group (e.g. 'High income', 'Low income')."
+            ),
+            year
           ),
           indicator_columns
         )
@@ -69,9 +74,13 @@ dictionary_file <- function(panel) {
         ),
         columns = c(
           list(
-            list(name = "aggregate", description = "Aggregate name, e.g. 'World', 'Euro area', 'High income'."),
-            list(name = "iso3c", description = "World Bank aggregate code, e.g. 'WLD', 'EMU', 'HIC'."),
-            list(name = "year", description = "Calendar year.")
+            list(
+              name = "aggregate",
+              type = "string",
+              description = "Aggregate name, e.g. 'World', 'Euro area', 'High income'."
+            ),
+            list(name = "iso3c", type = "string", description = "World Bank aggregate code, e.g. 'WLD', 'EMU', 'HIC'."),
+            year
           ),
           indicator_columns
         )
@@ -79,14 +88,33 @@ dictionary_file <- function(panel) {
       list(
         name = "groups",
         description = glue("Member countries of country groups: {str_flatten_comma(group_names())}."),
-        details = str_c(
-          "Current membership, applied to every year. Join to `countries` on iso3c to list or rank a ",
-          "group's countries; the group's total is in `aggregates`."
-        ),
+        details = "Current membership, applied to every year. The group's total is in `aggregates`.",
         columns = list(
-          list(name = "group", description = "Group name, e.g. 'Euro area', 'European Union', 'Mercosur'."),
-          list(name = "iso3c", description = "ISO3 code of a member country.")
+          list(
+            name = "group",
+            type = "string",
+            description = "Group name, e.g. 'Euro area', 'European Union', 'Mercosur'."
+          ),
+          list(name = "iso3c", type = "string", description = "ISO3 code of a member country.")
         )
+      )
+    ),
+    # Checked on the data: every member is in `countries`, every region and income group is an aggregate
+    relationships = list(
+      list(
+        join = "groups.iso3c = countries.iso3c",
+        cardinality = "many-to-many",
+        description = "A group's member countries, to list or rank them; a country can be in several groups."
+      ),
+      list(
+        join = "countries.region = aggregates.aggregate AND countries.year = aggregates.year",
+        cardinality = "many-to-one",
+        description = "The World Bank total for a country's region."
+      ),
+      list(
+        join = "countries.income = aggregates.aggregate AND countries.year = aggregates.year",
+        cardinality = "many-to-one",
+        description = "The World Bank total for a country's income group."
       )
     )
   )
