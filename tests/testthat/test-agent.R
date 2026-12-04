@@ -221,6 +221,18 @@ test_that("new_agent() builds a commons agent with guarded streaming over the Wo
   expect_true(inherits(agent, "Commons"))
 })
 
+test_that("new_agent() turns off commons' documents but keeps the trust-system skill", {
+  local_envvar(OPENROUTER_API_KEY = "test-key")
+  local_options(commons.allow_unsafe_fallback = TRUE)
+  agent <- new_agent("google/gemma:free", "Gemma (free)", wdi_source(panel))
+  tools <- agent$get_tools()
+
+  expect_null(agent$artifact_store())
+  expect_false("edit_artifact" %in% names(tools))
+  expect_equal(tools$load_skill@arguments@properties$name@values, "trust-system")
+  expect_false(grepl("artifacts", tools$load_skill@description, fixed = TRUE))
+})
+
 # Stand-in for a commons agent: `replies` is one list of chunks per stream_async() call; a reply that
 # contains a tool request records a turn with one, like ellmer does
 fake_agent <- function(replies) {

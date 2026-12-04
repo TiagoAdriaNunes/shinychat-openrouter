@@ -9,6 +9,7 @@ box::use(
   rlang[abort, list2],
   S7[`S7_data<-`],
   stringr[fixed, str_c, str_detect, str_starts, str_to_lower, str_trim],
+  utils[getFromNamespace],
 )
 
 box::use(
@@ -22,6 +23,29 @@ describe_tools <- function(agent, descriptions = world_bank$tool_descriptions) {
   tools <- agent$get_tools()
   for (name in intersect(names(descriptions), names(tools))) {
     tools[[name]]@description <- descriptions[[name]]
+  }
+  agent$set_tools(tools)
+  invisible(agent)
+}
+
+#' Turn off commons' documents (Quarto reports the model writes in an `<artifact>` tag): our page has no
+#' drawer to show them. Drops the document store, `edit_artifact` and load_skill's "artifacts" skill.
+#' @export
+remove_documents <- function(agent) {
+  private <- agent$.__enclos_env__$private
+  private$artifacts <- NULL
+  tools <- agent$get_tools()
+  tools$edit_artifact <- NULL
+  # load_skill lists the skills for the tools it was built with; rebuilt without edit_artifact, it keeps
+  # only the trust-system one. Dropped if commons renames its builder
+  load_skill <- tryCatch(getFromNamespace("tool_load_skill", "commons"), error = \(e) NULL)
+  if (!test_null(tools$load_skill)) {
+    if (test_null(load_skill)) {
+      log_warn("World Bank agent without load_skill: commons' skill tool changed")
+      tools$load_skill <- NULL
+    } else {
+      tools$load_skill <- load_skill(setdiff(names(tools), "load_skill"))
+    }
   }
   agent$set_tools(tools)
   invisible(agent)
