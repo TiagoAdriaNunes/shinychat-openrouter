@@ -221,6 +221,22 @@ test_that("new_agent() builds a commons agent with guarded streaming over the Wo
   expect_true(inherits(agent, "Commons"))
 })
 
+test_that("the data dictionary gives the agent column types and how the tables join", {
+  local_envvar(OPENROUTER_API_KEY = "test-key")
+  local_options(commons.allow_unsafe_fallback = TRUE)
+  agent <- new_agent("google/gemma:free", "Gemma (free)", wdi_source(panel))
+  described <- agent$get_tools()$describe_table(table = "countries")@value
+
+  expect_match(described, "- iso3c (string)", fixed = TRUE)
+  expect_match(described, "- gdp_usd (number)", fixed = TRUE)
+  expect_match(described, "groups.iso3c = countries.iso3c (many-to-many)", fixed = TRUE)
+  expect_match(
+    described,
+    "countries.income = aggregates.aggregate AND countries.year = aggregates.year (many-to-one)",
+    fixed = TRUE
+  )
+})
+
 test_that("new_agent() turns off commons' documents but keeps the trust-system skill", {
   local_envvar(OPENROUTER_API_KEY = "test-key")
   local_options(commons.allow_unsafe_fallback = TRUE)
